@@ -1,0 +1,37 @@
+name: temp-cleanup-1820-2dec2026
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete backup HTML files in repo root except index.html
+        run: |
+          set -e
+          echo "Before:"
+          ls -1 *.html | wc -l
+          sha256sum index.html
+          stat -c '%s %n' index.html
+          find . -maxdepth 1 -type f -name '*.html' ! -name 'index.html' -print -delete
+          echo "After:"
+          ls -1
+          echo "Root HTML files remaining:"
+          ls -1 *.html
+          test -f index.html
+          sha256sum index.html
+          stat -c '%s %n' index.html
+          test "$(sha256sum index.html | cut -d' ' -f1)" = "0e6b6d3fe1ccb58c98c39dd6cb23044dbce69e7fe645678924118611dc4d7f02"
+          test "$(stat -c '%s' index.html)" = "34386244"
+      - name: Commit and push deletion
+        run: |
+          set -e
+          git config user.name "haqkiawazpk"
+          git config user.email "haqkiawazpk@users.noreply.github.com"
+          git status --short
+          git add -A
+          git status --short
+          git commit -m "Remove backup HTML files from repo root, keep index.html" || echo "no changes to commit"
+          git push
